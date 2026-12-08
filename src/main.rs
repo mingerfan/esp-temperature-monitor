@@ -32,39 +32,40 @@ fn main() -> anyhow::Result<()> {
 
     // wifi 连接
     let wifi_buider = WifiBuilder::new(WIFI_SSID, WIFI_PASSWORD);
-    let sysloop = esp_idf_svc::eventloop::EspSystemEventLoop::take()?;
+    if let Ok(sysloop) = esp_idf_svc::eventloop::EspSystemEventLoop::take() {
+        if let Ok(wifi) = wifi_buider.build(peripherals.modem, sysloop) {
+            log::info!("WiFi 已连接, IP 地址: {:?}", wifi.get_configuration());
+            // 等待网络完全就绪
+            log::info!("等待网络稳定...");
+            sleep(Duration::from_secs(2));
 
-    let wifi = wifi_buider.build(peripherals.modem, sysloop)?;
-    log::info!("WiFi 已连接, IP 地址: {:?}", wifi.get_configuration());
+            // 测试网络连接
+            if !ntp::test_network_connectivity() {
+                log::error!("网络连接不可用，跳过 NTP 同步");
+                // 继续运行，但不同步时间
+            } else {
+                // 尝试同步时间
+                log::info!("开始 NTP 时间同步...");
+                let ntp_res = ntp::NtpConfig::new()
+                    .china_servers()
+                    .timeout(30) // 增加超时时间到 30 秒
+                    .wait_for_sync(true)
+                    .init();
 
-    // 等待网络完全就绪
-    log::info!("等待网络稳定...");
-    sleep(Duration::from_secs(2));
-
-    // 测试网络连接
-    if !ntp::test_network_connectivity() {
-        log::error!("网络连接不可用，跳过 NTP 同步");
-        // 继续运行，但不同步时间
-    } else {
-        // 尝试同步时间
-        log::info!("开始 NTP 时间同步...");
-        let ntp_res = ntp::NtpConfig::new()
-            .china_servers()
-            .timeout(30) // 增加超时时间到 30 秒
-            .wait_for_sync(true)
-            .init();
-
-        match ntp_res {
-            Ok(_sntp) => {
-                log::info!("✅ NTP 时间同步成功");
-            }
-            Err(e) => {
-                log::warn!("⚠️  NTP 时间同步失败: {e:?}，程序将继续运行");
-                log::info!("💡 提示：可以尝试使用全局 NTP 服务器");
+                match ntp_res {
+                    Ok(_sntp) => {
+                        log::info!("✅ NTP 时间同步成功");
+                    }
+                    Err(e) => {
+                        log::warn!("⚠️  NTP 时间同步失败: {e:?}，程序将继续运行");
+                        log::info!("💡 提示：可以尝试使用全局 NTP 服务器");
+                    }
+                }
             }
         }
+    } else {
+        log::info!("网络初始化失败");
     }
-
     let mut temperature_sensor = TemperatureSensor::from_pin(gpio_config.temperature_pin)?;
 
     // 使用 ScreenBuilder 创建屏幕实例
