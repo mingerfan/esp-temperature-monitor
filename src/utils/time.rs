@@ -17,6 +17,6 @@ pub fn get_formatted_time(format_str: &str, offset_secs: i32) -> Option<String> 
     let timestamp = get_unix_timestamp()?;
     let offset = UtcOffset::from_whole_seconds(offset_secs).ok()?;
     let datetime = OffsetDateTime::from_unix_timestamp(timestamp).ok()?.to_offset(offset);
-    let format = format_description::parse(format_str).ok()?;
+    let format = format_description::parse_borrowed::<1>(format_str).ok()?;
     datetime.format(&format).ok()
 }

@@ -2,7 +2,7 @@ use crate::data::info_def::InfoSlot;
 use embedded_dht_rs::dht22::Dht22;
 use esp_idf_svc::hal::{
     delay::Ets,
-    gpio::{AnyIOPin, PinDriver},
+    gpio::{AnyIOPin, InputOutput, PinDriver, Pull},
 };
 use thiserror::Error;
 
@@ -16,7 +16,7 @@ pub enum TemperatureSensorError {
 
 /// 温度传感器封装，目前支持 DHT22
 pub struct TemperatureSensor {
-    dht22: Dht22<PinDriver<'static, AnyIOPin, esp_idf_svc::hal::gpio::InputOutput>, Ets>,
+    dht22: Dht22<PinDriver<'static, InputOutput>, Ets>,
 }
 
 impl TemperatureSensor {
@@ -29,10 +29,9 @@ impl TemperatureSensor {
     /// 
     /// # Returns
     /// * `Result<Self, TemperatureSensorError>` - 成功返回传感器实例，失败返回错误
-    pub fn from_pin(data_pin: impl Into<AnyIOPin>) -> Result<Self, TemperatureSensorError> {
-        // 配置 GPIO pin 为输入输出开漏模式
-        let pin: AnyIOPin = data_pin.into();
-        let pin = PinDriver::input_output_od(pin)?;
+    pub fn from_pin(data_pin: AnyIOPin<'static>) -> Result<Self, TemperatureSensorError> {
+        // 开漏双向：数据线由外部电阻（或 DHT22 模块自带电阻）上拉。
+        let pin = PinDriver::input_output_od(data_pin, Pull::Floating)?;
         let dht22 = Dht22::new(pin, Ets);
         
         Ok(Self { dht22 })

@@ -9,14 +9,7 @@ pub mod gpio_manager;
 pub use gpio_manager::GPIOManager;
 pub use pins::PinConfig;
 
-/// 默认引脚配置
-/// 
-/// 使用项目当前的引脚分配：
-/// - 温度传感器: GPIO5
-/// - SPI SCK: GPIO2
-/// - SPI MOSI: GPIO0
-/// - SPI CS: GPIO18
-/// - SPI DC: GPIO12
+/// 沿用这块开发板的原接线，不作为其他 ESP32-C3 板的接线推荐。
 pub const PIN_CONFIG: PinConfig = PinConfig {
     temperature_sensor: 5,
     spi_sck: 2,

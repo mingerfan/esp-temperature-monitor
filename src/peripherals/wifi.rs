@@ -1,7 +1,7 @@
 use anyhow::{bail, Result};
 use esp_idf_svc::{
     eventloop::EspSystemEventLoop,
-    hal::peripheral,
+    hal::modem::WifiModemPeripheral,
     wifi::{AuthMethod, BlockingWifi, ClientConfiguration, Configuration, EspWifi},
 };
 use log::info;
@@ -94,7 +94,7 @@ impl<'a> WifiBuilder<'a> {
     /// - `sysloop`: 系统事件循环（用于处理 WiFi 事件）
     pub fn build(
         self,
-        modem: impl peripheral::Peripheral<P = esp_idf_svc::hal::modem::Modem> + 'static,
+        modem: impl WifiModemPeripheral + 'static,
         sysloop: EspSystemEventLoop,
     ) -> Result<Box<EspWifi<'static>>> {
         // 验证 SSID

@@ -240,9 +240,9 @@ pub fn print_current_time() {
 
     if let Ok(now) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
         if let Ok(datetime) = OffsetDateTime::from_unix_timestamp(now.as_secs() as i64) {
-            if let Ok(format) =
-                format_description::parse("[year]-[month]-[day] [hour]:[minute]:[second] UTC")
-            {
+            if let Ok(format) = format_description::parse_borrowed::<1>(
+                "[year]-[month]-[day] [hour]:[minute]:[second] UTC",
+            ) {
                 if let Ok(time_str) = datetime.format(&format) {
                     info!("当前系统时间: {time_str}");
                 }

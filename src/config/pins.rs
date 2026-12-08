@@ -10,16 +10,16 @@ pub struct PinConfig {
     /// DHT22 温度传感器数据引脚 (GPIO5)
     pub temperature_sensor: u8,
     
-    /// SPI 时钟引脚 (GPIO2)
+    /// SPI 时钟引脚
     pub spi_sck: u8,
     
-    /// SPI 主出从入引脚 (GPIO0)
+    /// SPI 主出从入引脚
     pub spi_mosi: u8,
     
-    /// SPI 片选引脚 (GPIO18)
+    /// SPI 片选引脚
     pub spi_cs: u8,
-    
-    /// 屏幕数据/命令选择引脚 (GPIO12)
+
+    /// 屏幕数据/命令选择引脚
     pub spi_dc: u8,
 }
 

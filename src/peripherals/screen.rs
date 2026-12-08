@@ -1,6 +1,6 @@
 use anyhow::Result;
 use embedded_hal::spi::SpiDevice;
-use esp_idf_svc::hal::gpio::{self, AnyIOPin, InputOutput, PinDriver};
+use esp_idf_svc::hal::gpio::{AnyIOPin, AnyInputPin, Output, PinDriver};
 use esp_idf_svc::hal::spi::{SPI2, SpiConfig, SpiDeviceDriver, SpiDriver, SpiDriverConfig};
 use ssd1306::{prelude::*, Ssd1306};
 use ssd1306::mode::DisplayConfig;
@@ -11,7 +11,7 @@ use embedded_graphics::{
     text::Text,
 };
 
-type IOPinDriver = PinDriver<'static, gpio::AnyIOPin, InputOutput>;
+type OutputDriver = PinDriver<'static, Output>;
 
 pub fn to_point(x: i32, y: i32) -> Point {
     Point::new(x, y)
@@ -25,12 +25,8 @@ impl ScreenBuilder {
 
     /// 从 SPI 外设和 GPIO pins 创建 Screen 实例
     /// 
-    /// 默认推荐引脚：
-    /// - GPIO2: SPI SCK
-    /// - GPIO0: SPI MOSI
-    /// - GPIO18: SPI CS
-    /// - GPIO12: DC (数据/命令)
-    /// 
+    /// 默认引脚见 `config::PIN_CONFIG`。
+    ///
     /// # Arguments
     /// * `spi2` - SPI2 外设
     /// * `sck` - SPI SCK 引脚
@@ -41,18 +37,12 @@ impl ScreenBuilder {
     /// # Returns
     /// * `Result<Screen>` - 成功返回 Screen 实例
     pub fn with_pins(
-        spi2: SPI2,
-        sck: impl Into<AnyIOPin>,
-        mosi: impl Into<AnyIOPin>,
-        cs: impl Into<AnyIOPin>,
-        dc: impl Into<AnyIOPin>,
+        spi2: SPI2<'static>,
+        sck: AnyIOPin<'static>,
+        mosi: AnyIOPin<'static>,
+        cs: AnyIOPin<'static>,
+        dc: AnyIOPin<'static>,
     ) -> Result<Screen<SpiDeviceDriver<'static, SpiDriver<'static>>>> {
-        // 转换为 AnyIOPin
-        let sck: AnyIOPin = sck.into();
-        let mosi: AnyIOPin = mosi.into();
-        let cs: AnyIOPin = cs.into();
-        let dc: AnyIOPin = dc.into();
-
         // 配置 SPI 驱动
         let driver_config = SpiDriverConfig::new();
         let config = SpiConfig::new().write_only(true);
@@ -62,7 +52,7 @@ impl ScreenBuilder {
             spi2,
             sck,
             mosi,
-            Option::<AnyIOPin>::None,
+            None::<AnyInputPin<'static>>,
             &driver_config,
         )?;
 
@@ -72,26 +62,23 @@ impl ScreenBuilder {
         // 创建屏幕
         Screen::new(spi_device, dc)
     }
-
 }
 
 pub struct Screen<SPI: SpiDevice> {
-    driver: Ssd1306<SPIInterface<SPI, IOPinDriver>, DisplaySize128x64, ssd1306::mode::BufferedGraphicsMode<DisplaySize128x64>>,
+    driver: Ssd1306<SPIInterface<SPI, OutputDriver>, DisplaySize128x64, ssd1306::mode::BufferedGraphicsMode<DisplaySize128x64>>,
 }
 
 impl<SPI: SpiDevice> Screen<SPI> {
-    pub fn new(spi: SPI, dc_io: gpio::AnyIOPin) -> Result<Self> {
-        let dc_io = PinDriver::input_output(dc_io)?;
+    pub fn new(spi: SPI, dc_io: AnyIOPin<'static>) -> Result<Self> {
+        let dc_io = PinDriver::output(dc_io)?;
 
         let interface = SPIInterface::new(spi, dc_io);
         let size = DisplaySize128x64;
         let rotation = DisplayRotation::Rotate0;
         let mut driver = Ssd1306::new(interface, size, rotation).into_buffered_graphics_mode();
-        
         driver.init().map_err(|_| anyhow::anyhow!("Screen init failed"))?;
 
-        // 初始化屏幕代码
-        Ok(Self { driver})
+        Ok(Self { driver })
     }
 
     // pub fn draw_example(&mut self) -> Result<()> {

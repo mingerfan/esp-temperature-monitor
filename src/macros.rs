@@ -6,7 +6,7 @@
 /// 
 /// 这个宏简化了从 GPIO 管理器获取配置的过程。
 /// 返回一个元组 `(peripherals, gpio_config)`，其中：
-/// - `peripherals`: 完整的 `Peripherals` 对象，用于访问 modem、SPI2 等其他外设
+/// - `peripherals`: 项目使用的 modem 和 SPI2
 /// - `gpio_config`: `GPIOConfig` 对象，包含所有已配置的 GPIO 引脚
 /// 
 /// # 示例
